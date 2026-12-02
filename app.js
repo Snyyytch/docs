@@ -1,6 +1,6 @@
 /* ===== ВАШИ НАСТРОЙКИ (замените значения) ===== */
 const SITE = 'ДокиОнлайн';                 // ЗАМЕНИТЬ: название сайта (водяной знак, шапка)
-const PAY_URL = 'https://example.com/pay'; // ЗАМЕНИТЬ: ссылка на оплату (платёжная ссылка, Telegram и т.п.)
+const PAY_URL = 'https://t.me/Snyyytch'; // ссылка на оплату/связь: Telegram. Можно заменить на платёжную ссылку или mailto:
 const CODES = ['DOC-38DM-BPH8', 'DOC-3PDW-U56K', 'DOC-4YQF-L6WE', 'DOC-5WYR-KV8C', 'DOC-9KWY-Q2TZ', 'DOC-A43U-7MDV', 'DOC-C5LV-SJBC', 'DOC-CUZ7-XJG5', 'DOC-CVAN-ATNE', 'DOC-DFHA-4W2Z', 'DOC-DM7F-783S', 'DOC-EG2J-QCT7', 'DOC-G97S-Q8DE', 'DOC-HJFP-6JHR', 'DOC-HP2T-PETF', 'DOC-JD8Q-D6FU', 'DOC-JSJU-XVUT', 'DOC-KSVZ-CVX7', 'DOC-L744-KNV7', 'DOC-LE6H-MN4M', 'DOC-N48E-M5QL', 'DOC-Q3N3-SQ5J', 'DOC-S32W-9XXA', 'DOC-S5A3-5H9H', 'DOC-T9QL-WC7J', 'DOC-WC7S-JX7G', 'DOC-WVTL-XT7Y', 'DOC-YHT5-E675', 'DOC-YKEV-4SDQ', 'DOC-YWYY-6L2Q'];  // ЗАМЕНИТЬ при необходимости: коды, выданные после оплаты. ТОЛЬКО ЗАГЛАВНЫМИ буквами.
 // Внимание: коды видны любому, кто откроет app.js. Это временная защита «для начала».
 
@@ -83,10 +83,17 @@ function qr() {
 /* --- общие элементы --- */
 const th = localStorage.getItem('dg_theme'); if (th) document.documentElement.dataset.theme = th;
 document.querySelectorAll('.sn').forEach(x => x.textContent = SITE);
-on('#theme', () => {
-  const r = document.documentElement, cur = r.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
-  r.dataset.theme = cur == 'dark' ? 'light' : 'dark'; localStorage.setItem('dg_theme', r.dataset.theme);
+/* --- окно «Настройки» --- */
+const dlg = $('#sd');
+const applyTheme = v => { const r = document.documentElement; if (v === 'auto') { delete r.dataset.theme; localStorage.removeItem('dg_theme'); } else { r.dataset.theme = v; localStorage.setItem('dg_theme', v); } };
+on('#settings', () => {
+  $('#thsel').value = localStorage.getItem('dg_theme') || 'auto';
+  $('#wmst').textContent = CODES.includes(localStorage.getItem('dg_code')) ? 'Код принят: водяной знак отключён.' : 'Водяной знак включён (код не введён).';
+  dlg.showModal();
 });
+on('#sclose', () => dlg.close());
+if (dlg) $('#thsel').onchange = ev => applyTheme(ev.target.value);
+on('#clearall', () => { if (confirm('Удалить все сохранённые данные сайта (формы, код, тема)?')) { Object.keys(localStorage).filter(k => k.startsWith('dg_')).forEach(k => localStorage.removeItem(k)); location.reload(); } });
 
 /* --- страница генератора --- */
 const doc = document.body.dataset.doc, K = 'dg_' + doc;
