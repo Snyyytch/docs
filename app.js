@@ -63,6 +63,19 @@ ${rows(it)}
 ${f.ret ? `<p>${e(f.ret)}</p>` : ''}
 <p>Деньги получены полностью. Претензий не имею.</p>
 <div class="sig"><div>Подпись ${e(f.gn)}</div><div>Дата</div></div>`;
+  },
+  zayavlenie: f => {
+    const t = f.kind == 'uvol' ? `Прошу уволить меня по собственному желанию ${dt(f.d1) || '«__» ________ 20__ г.'}.` : f.kind == 'help' ? `Прошу оказать мне материальную помощь в связи с ${e(f.reason) || '________'}.` : `Прошу предоставить мне ежегодный оплачиваемый отпуск с ${dt(f.d1) || '________'} по ${dt(f.d2) || '________'}.`;
+    return `<div style="text-align:right;margin-left:45%">${e(f.org)}<br>${e(f.boss)}<br>от ${e(f.me)}</div><h2 style="margin-top:36px">Заявление</h2><p style="text-indent:2em">${t}</p><div class="sig"><div>${dt(f.date)}</div><div>Подпись</div></div>`;
+  },
+  rezyume: f => {
+    const li = s => s ? '<ul>' + e(s).split('\n').filter(x => x.trim()).map(x => `<li>${x}</li>`).join('') + '</ul>' : '';
+    const sec = (t, b) => b ? `<h3 style="margin:14px 0 4px;border-bottom:1px solid #444">${t}</h3>${b}` : '';
+    return `<h2 style="text-align:left;font-size:24px">${e(f.name) || 'Фамилия Имя Отчество'}</h2><p><b>${e(f.pos)}</b></p><p>${[f.city, f.phone, f.email].filter(Boolean).map(e).join(' · ')}</p>${sec('О себе', f.about ? `<p>${e(f.about)}</p>` : '')}${sec('Опыт работы', li(f.exp))}${sec('Образование', li(f.edu))}${sec('Навыки', li(f.skills))}`;
+  },
+  kp: (f, it) => {
+    const t = tot(it);
+    return `<h2>Коммерческое предложение${f.num ? ' № ' + e(f.num) : ''} от ${dt(f.date)}</h2><p><b>От:</b> ${e(f.en)}<br>${e(f.ec)}<br><b>Кому:</b> ${e(f.cn)}</p><p><b>${e(f.topic)}</b></p><p>${e(f.intro)}</p>${rows(it)}<p class="r"><b>Итого: ${fmt(t)} ₽</b></p>${f.terms ? `<p><b>Условия:</b> ${e(f.terms)}</p>` : ''}${f.valid ? `<p>Предложение действительно до ${dt(f.valid)}.</p>` : ''}<div class="sig"><div>${e(f.en)}</div><div>Подпись, печать</div></div>`;
   }
 };
 
@@ -83,6 +96,19 @@ function qr() {
 /* --- общие элементы --- */
 const th = localStorage.getItem('dg_theme'); if (th) document.documentElement.dataset.theme = th;
 document.querySelectorAll('.sn').forEach(x => x.textContent = SITE);
+/* --- заставка главной: «пиксельное дерево» --- */
+const tc = $('#tree');
+if (tc) {
+  const x = tc.getContext('2d'), B = 8, pts = [], rm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  for (let i = 0; i < 280; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 110; pts.push([Math.round((160 + Math.cos(a) * r * 1.25) / B) * B, Math.round((120 + Math.sin(a) * r * .8) / B) * B, Math.random()]); }
+  const draw = t => {
+    x.clearRect(0, 0, 320, 320); x.fillStyle = '#DAF1DE';
+    pts.forEach(([px, py, s]) => { const g = Math.floor(py / B), sh = Math.sin(t / 900 + g * 1.7) > .93 ? Math.round(Math.sin(t / 300 + g) * 4) * B : 0; x.globalAlpha = .35 + s * .65; x.fillRect(px + sh, py, B - 1, B - 1); });
+    x.globalAlpha = 1; x.fillStyle = '#8EB69B'; x.fillRect(156, 170, 10, 110); x.fillRect(138, 276, 46, 4);
+    if (!rm) requestAnimationFrame(draw);
+  };
+  draw(0);
+}
 /* --- окно «Настройки» --- */
 const dlg = $('#sd');
 const applyTheme = v => { const r = document.documentElement; if (v === 'auto') { delete r.dataset.theme; localStorage.removeItem('dg_theme'); } else { r.dataset.theme = v; localStorage.setItem('dg_theme', v); } };
@@ -94,6 +120,9 @@ on('#settings', () => {
 on('#sclose', () => dlg.close());
 if (dlg) $('#thsel').onchange = ev => applyTheme(ev.target.value);
 on('#clearall', () => { if (confirm('Удалить все сохранённые данные сайта (формы, код, тема)?')) { Object.keys(localStorage).filter(k => k.startsWith('dg_')).forEach(k => localStorage.removeItem(k)); location.reload(); } });
+on('#exp', () => { const o = {}; Object.keys(localStorage).filter(k => k.startsWith('dg_')).forEach(k => o[k] = localStorage.getItem(k)); const a = document.createElement('a'); a.download = 'dokionline-data.json'; a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' })); a.click(); });
+on('#imp', () => $('#impf').click());
+if ($('#impf')) $('#impf').onchange = ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); Object.keys(o).filter(k => k.startsWith('dg_')).forEach(k => localStorage.setItem(k, o[k])); location.reload(); } catch (x) { alert('Не удалось прочитать файл.'); } }); };
 
 /* --- страница генератора --- */
 const doc = document.body.dataset.doc, K = 'dg_' + doc;
