@@ -96,24 +96,32 @@ function qr() {
 /* --- общие элементы --- */
 const th = localStorage.getItem('dg_theme'); if (th) document.documentElement.dataset.theme = th;
 document.querySelectorAll('.sn').forEach(x => x.textContent = SITE);
-/* --- заставка главной: «пиксельное дерево» --- */
-const tc = $('#tree');
-if (tc) {
-  const x = tc.getContext('2d'), B = 8, pts = [], rm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  for (let i = 0; i < 280; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 110; pts.push([Math.round((160 + Math.cos(a) * r * 1.25) / B) * B, Math.round((120 + Math.sin(a) * r * .8) / B) * B, Math.random()]); }
+/* --- фон: «поле течений» из тонких штрихов --- */
+const bg = $('#bg');
+if (bg) {
+  const x = bg.getContext('2d'), rm = matchMedia('(prefers-reduced-motion:reduce)').matches, S = 30;
+  let W, H, last = 0;
+  const init = () => { W = bg.width = innerWidth; H = bg.height = innerHeight; };
   const draw = t => {
-    x.clearRect(0, 0, 320, 320); x.fillStyle = '#DAF1DE';
-    pts.forEach(([px, py, s]) => { const g = Math.floor(py / B), sh = Math.sin(t / 900 + g * 1.7) > .93 ? Math.round(Math.sin(t / 300 + g) * 4) * B : 0; x.globalAlpha = .35 + s * .65; x.fillRect(px + sh, py, B - 1, B - 1); });
-    x.globalAlpha = 1; x.fillStyle = '#8EB69B'; x.fillRect(156, 170, 10, 110); x.fillRect(138, 276, 46, 4);
+    if (!rm && t - last < 33) return requestAnimationFrame(draw);
+    last = t; x.clearRect(0, 0, W, H);
+    x.strokeStyle = document.documentElement.dataset.theme == 'light' ? '#522B5B' : '#DFB6B2'; x.lineWidth = 1;
+    const m = Math.min(W, H) * .35;
+    for (let gx = S / 2; gx < W; gx += S) for (let gy = S / 2; gy < H; gy += S) {
+      const a = Math.sin(gx / 190 + t / 4000) + Math.cos(gy / 160 - t / 5000) + Math.sin((gx + gy) / 260) + 1.2;
+      const al = Math.min(1, Math.hypot(gx - W * .15, gy - H * .5) / m) * .2; if (al < .02) continue;
+      x.globalAlpha = al; x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + Math.cos(a) * S * .7, gy + Math.sin(a) * S * .7); x.stroke();
+    }
     if (!rm) requestAnimationFrame(draw);
   };
-  draw(0);
+  init(); draw(0);
+  addEventListener('resize', () => { if (innerWidth != W) { init(); if (rm) draw(0); } });
 }
 /* --- окно «Настройки» --- */
 const dlg = $('#sd');
 const applyTheme = v => { const r = document.documentElement; if (v === 'auto') { delete r.dataset.theme; localStorage.removeItem('dg_theme'); } else { r.dataset.theme = v; localStorage.setItem('dg_theme', v); } };
 on('#settings', () => {
-  $('#thsel').value = localStorage.getItem('dg_theme') || 'auto';
+  $('#thsel').value = localStorage.getItem('dg_theme') == 'light' ? 'light' : 'auto';
   $('#wmst').textContent = CODES.includes(localStorage.getItem('dg_code')) ? 'Код принят: водяной знак отключён.' : 'Водяной знак включён (код не введён).';
   dlg.showModal();
 });
