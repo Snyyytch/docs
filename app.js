@@ -9,6 +9,7 @@ const on = (s, fn) => { const x = $(s); if (x) x.onclick = fn; };
 const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = n => n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dt = s => s ? s.split('-').reverse().join('.') : '';
+const img = k => { const v = localStorage.getItem('dg_' + k); return v ? `<img class="i-${k}" src="${v}" alt="">` : ''; };
 const tot = it => it.reduce((a, x) => a + (+x.q || 0) * (+x.p || 0), 0);
 
 /* --- сумма прописью --- */
@@ -44,7 +45,7 @@ const R = {
 ${rows(it)}
 <p class="r"><b>Итого: ${fmt(t)} ₽</b><br>${v ? `В том числе НДС ${v}%: ${fmt(vs)} ₽` : 'Без НДС'}<br><b>Всего к оплате: ${fmt(t)} ₽</b></p>
 <p>Всего наименований ${it.length}, на сумму ${fmt(t)} руб.<br><b>${rub(t)}</b></p>
-<div class="sig"><div>Руководитель / ИП (подпись)</div><div>${e(f.sn)}</div></div>`;
+<div class="seals">${img('sig')}${img('stamp')}</div><div class="sig"><div>Руководитель / ИП (подпись)</div><div>${e(f.sn)}</div></div>`;
   },
   akt: (f, it) => {
     const t = tot(it);
@@ -54,7 +55,7 @@ ${rows(it)}
 ${rows(it)}
 <p class="r"><b>Итого: ${fmt(t)} ₽</b></p><p>${rub(t)}</p>
 <p>Услуги оказаны в полном объёме и в срок. Заказчик претензий по объёму, качеству и срокам не имеет.</p>
-<div class="sig"><div>Исполнитель (подпись) ${e(f.en)}</div><div>Заказчик (подпись) ${e(f.cn)}</div></div>`;
+<div class="seals">${img('sig')}${img('stamp')}</div><div class="sig"><div>Исполнитель (подпись) ${e(f.en)}</div><div>Заказчик (подпись) ${e(f.cn)}</div></div>`;
   },
   rospiska: f => {
     const s = +f.sum || 0;
@@ -62,11 +63,11 @@ ${rows(it)}
 <p>Я, ${e(f.gn) || '________'}${f.gp ? ', паспорт: ' + e(f.gp) : ''}, получил(а) от ${e(f.pn) || '________'}${f.pp ? ', паспорт: ' + e(f.pp) : ''}, денежную сумму в размере <b>${fmt(s)} руб.</b> (${rub(s)}) ${f.basis ? 'в качестве ' + e(f.basis) : ''}.</p>
 ${f.ret ? `<p>${e(f.ret)}</p>` : ''}
 <p>Деньги получены полностью. Претензий не имею.</p>
-<div class="sig"><div>Подпись ${e(f.gn)}</div><div>Дата</div></div>`;
+<div class="seals">${img('sig')}${img('stamp')}</div><div class="sig"><div>Подпись ${e(f.gn)}</div><div>Дата</div></div>`;
   },
   zayavlenie: f => {
     const t = f.kind == 'uvol' ? `Прошу уволить меня по собственному желанию ${dt(f.d1) || '«__» ________ 20__ г.'}.` : f.kind == 'help' ? `Прошу оказать мне материальную помощь в связи с ${e(f.reason) || '________'}.` : `Прошу предоставить мне ежегодный оплачиваемый отпуск с ${dt(f.d1) || '________'} по ${dt(f.d2) || '________'}.`;
-    return `<div style="text-align:right;margin-left:45%">${e(f.org)}<br>${e(f.boss)}<br>от ${e(f.me)}</div><h2 style="margin-top:36px">Заявление</h2><p style="text-indent:2em">${t}</p><div class="sig"><div>${dt(f.date)}</div><div>Подпись</div></div>`;
+    return `<div style="text-align:right;margin-left:45%">${e(f.org)}<br>${e(f.boss)}<br>от ${e(f.me)}</div><h2 style="margin-top:36px">Заявление</h2><p style="text-indent:2em">${t}</p><div class="seals">${img('sig')}${img('stamp')}</div><div class="sig"><div>${dt(f.date)}</div><div>Подпись</div></div>`;
   },
   rezyume: f => {
     const li = s => s ? '<ul>' + e(s).split('\n').filter(x => x.trim()).map(x => `<li>${x}</li>`).join('') + '</ul>' : '';
@@ -75,7 +76,7 @@ ${f.ret ? `<p>${e(f.ret)}</p>` : ''}
   },
   kp: (f, it) => {
     const t = tot(it);
-    return `<h2>Коммерческое предложение${f.num ? ' № ' + e(f.num) : ''} от ${dt(f.date)}</h2><p><b>От:</b> ${e(f.en)}<br>${e(f.ec)}<br><b>Кому:</b> ${e(f.cn)}</p><p><b>${e(f.topic)}</b></p><p>${e(f.intro)}</p>${rows(it)}<p class="r"><b>Итого: ${fmt(t)} ₽</b></p>${f.terms ? `<p><b>Условия:</b> ${e(f.terms)}</p>` : ''}${f.valid ? `<p>Предложение действительно до ${dt(f.valid)}.</p>` : ''}<div class="sig"><div>${e(f.en)}</div><div>Подпись, печать</div></div>`;
+    return `<h2>Коммерческое предложение${f.num ? ' № ' + e(f.num) : ''} от ${dt(f.date)}</h2><p><b>От:</b> ${e(f.en)}<br>${e(f.ec)}<br><b>Кому:</b> ${e(f.cn)}</p><p><b>${e(f.topic)}</b></p><p>${e(f.intro)}</p>${rows(it)}<p class="r"><b>Итого: ${fmt(t)} ₽</b></p>${f.terms ? `<p><b>Условия:</b> ${e(f.terms)}</p>` : ''}${f.valid ? `<p>Предложение действительно до ${dt(f.valid)}.</p>` : ''}<div class="seals">${img('sig')}${img('stamp')}</div><div class="sig"><div>${e(f.en)}</div><div>Подпись, печать</div></div>`;
   }
 };
 
@@ -166,5 +167,22 @@ if (doc) {
     if (CODES.includes(v)) { localStorage.setItem('dg_code', v); render(); alert('Код принят, водяной знак убран.'); } else alert('Неверный код.');
   });
   on('#qd', () => { const a = document.createElement('a'); a.download = 'qr.png'; a.href = $('#qc').toDataURL('image/png'); a.click(); });
+  const putSeal = (k, url) => { try { localStorage.setItem('dg_' + k, url); } catch (x) { alert('Не удалось сохранить: файл слишком большой.'); } render(); };
+  fm.querySelectorAll('[data-seal]').forEach(inp => inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return; const im = new Image();
+    im.onload = () => { const k = Math.min(1, 400 / im.width), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); putSeal(inp.dataset.seal, c.toDataURL('image/png')); URL.revokeObjectURL(im.src); };
+    im.src = URL.createObjectURL(f);
+  });
+  const pad = $('#pad');
+  if (pad) {
+    const c = pad.getContext('2d'); c.lineWidth = 2.5; c.lineCap = 'round'; c.strokeStyle = '#000'; let d = false;
+    const pos = ev => { const r = pad.getBoundingClientRect(); return [(ev.clientX - r.left) * pad.width / r.width, (ev.clientY - r.top) * pad.height / r.height]; };
+    pad.onpointerdown = ev => { d = true; const [x, y] = pos(ev); c.beginPath(); c.moveTo(x, y); pad.setPointerCapture(ev.pointerId); };
+    pad.onpointermove = ev => { if (!d) return; const [x, y] = pos(ev); c.lineTo(x, y); c.stroke(); };
+    pad.onpointerup = () => { d = false; };
+    on('#padclr', () => c.clearRect(0, 0, pad.width, pad.height));
+    on('#padok', () => putSeal('sig', pad.toDataURL('image/png')));
+  }
+  on('#sealclr', () => { localStorage.removeItem('dg_sig'); localStorage.removeItem('dg_stamp'); render(); });
   render();
 }
