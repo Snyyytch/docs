@@ -82,3 +82,4 @@ dialog h2{margin-top:0}
 .adv b{display:block;font:600 16px var(--mono)}.adv p{margin:4px 0 0;color:var(--mu);font-size:14px}
 .rev{display:flex;gap:16px;margin:16px 0}.av{flex:none;width:56px;height:56px;border-radius:50%;border:1px solid var(--bd);display:grid;place-items:center;font:700 20px var(--mono)}
 .bub{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px 20px}.bub span{display:block;color:var(--mu);font-size:13px}.bub p{color:var(--mu);margin:8px 0 0}
+.art{max-width:720px}.art h2{font:600 18px var(--mono);margin-top:28px}.art .btn{margin-top:8px}
