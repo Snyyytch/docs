@@ -4,6 +4,11 @@ const PAY_URL = 'https://t.me/Snyyytch'; // ссылка на оплату/св�
 const CODES = ['DOC-38DM-BPH8', 'DOC-3PDW-U56K', 'DOC-4YQF-L6WE', 'DOC-5WYR-KV8C', 'DOC-9KWY-Q2TZ', 'DOC-A43U-7MDV', 'DOC-C5LV-SJBC', 'DOC-CUZ7-XJG5', 'DOC-CVAN-ATNE', 'DOC-DFHA-4W2Z', 'DOC-DM7F-783S', 'DOC-EG2J-QCT7', 'DOC-G97S-Q8DE', 'DOC-HJFP-6JHR', 'DOC-HP2T-PETF', 'DOC-JD8Q-D6FU', 'DOC-JSJU-XVUT', 'DOC-KSVZ-CVX7', 'DOC-L744-KNV7', 'DOC-LE6H-MN4M', 'DOC-N48E-M5QL', 'DOC-Q3N3-SQ5J', 'DOC-S32W-9XXA', 'DOC-S5A3-5H9H', 'DOC-T9QL-WC7J', 'DOC-WC7S-JX7G', 'DOC-WVTL-XT7Y', 'DOC-YHT5-E675', 'DOC-YKEV-4SDQ', 'DOC-YWYY-6L2Q'];  // ЗАМЕНИТЬ при необходимости: коды, выданные после оплаты. ТОЛЬКО ЗАГЛАВНЫМИ буквами.
 // Внимание: коды видны любому, кто откроет app.js. Это временная защита «для начала».
 
+const METRIKA_ID = 114908243; // номер счётчика Яндекс Метрики (сам код счётчика вставлен в <head> страниц, см. build.py)
+const goal = n => { try { if (METRIKA_ID && window.ym) ym(METRIKA_ID, 'reachGoal', n); } catch (x) { } };
+document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a[href*="t.me"]'); if (a) goal('telegram'); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+
 const $ = s => document.querySelector(s);
 const on = (s, fn) => { const x = $(s); if (x) x.onclick = fn; };
 const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -160,11 +165,11 @@ if (doc) {
     draw();
   }
   const pay = $('#pay'); if (pay) pay.href = PAY_URL;
-  on('#pdf', () => window.print()); // в окне печати выберите «Сохранить как PDF»
+  on('#pdf', () => { goal('pdf'); window.print(); }); // в окне печати выберите «Сохранить как PDF»
   on('#clear', () => { if (confirm('Удалить все сохранённые данные этой страницы?')) { localStorage.removeItem(K); location.reload(); } });
   on('#codeb', () => {
     const v = $('#code').value.trim().toUpperCase();
-    if (CODES.includes(v)) { localStorage.setItem('dg_code', v); render(); alert('Код принят, водяной знак убран.'); } else alert('Неверный код.');
+    if (CODES.includes(v)) { localStorage.setItem('dg_code', v); goal('code'); render(); alert('Код принят, водяной знак убран.'); } else alert('Неверный код.');
   });
   on('#qd', () => { const a = document.createElement('a'); a.download = 'qr.png'; a.href = $('#qc').toDataURL('image/png'); a.click(); });
   const putSeal = (k, url) => { try { localStorage.setItem('dg_' + k, url); } catch (x) { alert('Не удалось сохранить: файл слишком большой.'); } render(); };
@@ -184,5 +189,45 @@ if (doc) {
     on('#padok', () => putSeal('sig', pad.toDataURL('image/png')));
   }
   on('#sealclr', () => { localStorage.removeItem('dg_sig'); localStorage.removeItem('dg_stamp'); render(); });
+  /* --- вкладки «Форма / Документ» на телефоне --- */
+  const grid = $('.grid');
+  document.querySelectorAll('.tabs [data-v]').forEach(t => t.onclick = () => { grid.dataset.view = t.dataset.v; document.querySelectorAll('.tabs [data-v]').forEach(x => x.classList.toggle('on', x == t)); window.scrollTo(0, 0); });
+  /* --- проверка ИНН, БИК и счетов --- */
+  const innOk = v => { if (!v) return true; if (!/^(\d{10}|\d{12})$/.test(v)) return false; const d = [...v].map(Number), c = a => a.reduce((q, k, i) => q + k * d[i], 0) % 11 % 10; return v.length == 10 ? c([2, 4, 10, 3, 5, 9, 4, 6, 8]) == d[9] : c([7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) == d[10] && c([3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8]) == d[11]; };
+  const acc = v => !v || /^\d{20}$/.test(v);
+  const RULES = { si: [innOk, 'ИНН: 10 или 12 цифр, проверьте номер'], ci: [innOk, 'ИНН: 10 или 12 цифр, проверьте номер'], ei: [innOk, 'ИНН: 10 или 12 цифр, проверьте номер'], bik: [v => !v || /^\d{9}$/.test(v), 'БИК: 9 цифр'], rs: [acc, 'Счёт: 20 цифр'], ks: [acc, 'Счёт: 20 цифр'] };
+  const check = el => { const r = RULES[el.name]; if (!r) return; const ok = r[0](el.value.replace(/\s/g, '')); el.classList.toggle('bad', !ok); el.title = ok ? '' : r[1]; };
+  fm.querySelectorAll('[name]').forEach(el => { check(el); el.addEventListener('input', () => check(el)); });
+  /* --- «Показать пример» --- */
+  const td = new Date().toISOString().slice(0, 10);
+  const DEMO = {
+    schet: { f: { num: '15', date: td, sn: 'ООО «Ромашка»', sa: 'г. Москва, ул. Лесная, 5', bank: 'АО «Банк»', bik: '044525000', rs: '40702810000000000001', ks: '30101810000000000000', cn: 'ИП Петров П. П.', ca: 'г. Казань, ул. Мира, 10', vat: '0' }, items: [{ n: 'Разработка сайта', q: 1, p: 45000 }, { n: 'Хостинг, 12 месяцев', q: 1, p: 6000 }] },
+    akt: { f: { num: '7', date: td, basis: 'Договор № 3 от 01.11.2026', en: 'ИП Сидоров С. С.', cn: 'ООО «Ромашка»' }, items: [{ n: 'Консультация', q: 2, p: 3000 }] },
+    rospiska: { f: { city: 'Москва', date: td, sum: '25000', basis: 'арендная плата за месяц', gn: 'Иванов Иван Иванович', pn: 'Петров Пётр Петрович' } },
+    zayavlenie: { f: { kind: 'otpusk', date: td, d1: td, d2: td, org: 'ООО «Ромашка»', boss: 'Директору Иванову И. И.', me: 'менеджера Петрова П. П.' } },
+    rezyume: { f: { name: 'Иванов Иван Иванович', pos: 'Менеджер по продажам', city: 'Москва', phone: '+7 900 000-00-00', email: 'ivan@example.com', about: 'Опыт в продажах 3 года.', exp: '2023–2026: ООО «Ромашка», менеджер\n2021–2023: ИП Сидоров, продавец', edu: 'Экономический факультет', skills: 'Переговоры\nCRM\nExcel' } },
+    kp: { f: { num: '1', date: td, topic: 'Разработка сайта-визитки', en: 'ИП Сидоров С. С.', ec: 'sidorov@example.com', cn: 'ООО «Ромашка», Иванов И. И.', intro: 'Предлагаем разработать сайт под ключ.', terms: 'Срок 14 дней, предоплата 50%.' }, items: [{ n: 'Сайт-визитка', q: 1, p: 30000 }] }
+  };
+  on('#demo', () => { const x = DEMO[doc]; if (!x || !confirm('Заменить введённые данные примером?')) return; S.f = Object.assign({}, x.f); S.items = x.items || S.items; save(); location.reload(); });
+  /* --- счёт → акт --- */
+  on('#toakt', () => { const f = S.f; localStorage.setItem('dg_akt', JSON.stringify({ f: { num: f.num, date: f.date, basis: 'Счёт № ' + (f.num || '') + ' от ' + dt(f.date), en: f.sn, ei: f.si, cn: f.cn, ci: f.ci }, items: S.items })); location.href = 'akt.html'; });
+  /* --- скачать Word (по коду) --- */
+  on('#word', () => {
+    if (wm()) { alert('Скачивание в Word доступно после снятия водяного знака. Введите код в поле «У меня есть код» или нажмите «Убрать водяной знак».'); return; }
+    goal('word');
+    const h = '<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman";font-size:12pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px}</style></head><body>' + pv.innerHTML + '</body></html>';
+    const a = document.createElement('a'); a.download = doc + '.doc'; a.href = URL.createObjectURL(new Blob(['\ufeff' + h], { type: 'application/msword' })); a.click();
+  });
+  /* --- «Мои компании» --- */
+  const CK = ['sn', 'si', 'sa', 'bank', 'bik', 'rs', 'ks', 'ec'], AL = { en: 'sn', ei: 'si' }, cmp = $('#cmp');
+  if (cmp) {
+    const load = () => { try { return JSON.parse(localStorage.getItem('dg_cmp')) || {}; } catch (x) { return {}; } };
+    const fill = () => { cmp.innerHTML = '<option value="">— выбрать —</option>' + Object.keys(load()).map(k => `<option>${e(k)}</option>`).join(''); };
+    fill();
+    cmp.onchange = () => { const q = load()[cmp.value]; if (!q) return; fm.querySelectorAll('[name]').forEach(el => { const k = AL[el.name] || el.name; if (CK.includes(k) && q[k] != null) { el.value = q[k]; S.f[el.name] = el.value; check(el); } }); save(); render(); };
+    on('#cmpsave', () => { const n = prompt('Название компании (для списка)'); if (!n) return; const q = {}; fm.querySelectorAll('[name]').forEach(el => { const k = AL[el.name] || el.name; if (CK.includes(k)) q[k] = el.value; }); const c = load(); c[n] = q; localStorage.setItem('dg_cmp', JSON.stringify(c)); fill(); cmp.value = n; });
+    on('#cmpdel', () => { const c = load(); if (cmp.value && confirm('Удалить «' + cmp.value + '»?')) { delete c[cmp.value]; localStorage.setItem('dg_cmp', JSON.stringify(c)); fill(); } });
+    on('#nextdoc', () => { const n = fm.querySelector('[name=num]'), d = fm.querySelector('[name=date]'); if (n) { n.value = (parseInt(n.value) || 0) + 1; S.f.num = n.value; } if (d) { d.value = td; S.f.date = td; } save(); render(); });
+  }
   render();
 }

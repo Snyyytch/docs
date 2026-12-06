@@ -83,3 +83,9 @@ dialog h2{margin-top:0}
 .rev{display:flex;gap:16px;margin:16px 0}.av{flex:none;width:56px;height:56px;border-radius:50%;border:1px solid var(--bd);display:grid;place-items:center;font:700 20px var(--mono)}
 .bub{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px 20px}.bub span{display:block;color:var(--mu);font-size:13px}.bub p{color:var(--mu);margin:8px 0 0}
 .art{max-width:720px}.art h2{font:600 18px var(--mono);margin-top:28px}.art .btn{margin-top:8px}
+.tabs{display:none}
+@media screen and (max-width:899px){
+.tabs{display:flex;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;gap:4px;padding:4px;border:1px solid var(--bd);border-radius:999px;background:var(--bg)}
+.tabs button{padding:8px 18px}.tabs .on{background:var(--b1);border-color:var(--b1);color:var(--b1f)}
+.grid[data-view=prev]>.card{display:none}.grid[data-view=form]>section:last-child{display:none}}
+.bad{border-color:#e5484d!important}
