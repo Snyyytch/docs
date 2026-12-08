@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://snyyytch.github.io/docs/sitemap.xml
+Sitemap: https://xn--d1aifp.online/sitemap.xml
