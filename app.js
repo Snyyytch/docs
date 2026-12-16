@@ -86,16 +86,19 @@ ${f.ret ? `<p>${e(f.ret)}</p>` : ''}
 };
 
 /* --- QR --- */
+let qrGoalTimer = null, qrLastTrackedText = '';
 function qr() {
   const c = $('#qc'), txt = S.f.t || '', s = +S.f.s || 300, x = c.getContext('2d');
   c.width = c.height = s; x.fillStyle = '#fff'; x.fillRect(0, 0, s, s);
-  if (!txt) return;
+  if (!txt.trim()) { if (qrGoalTimer) clearTimeout(qrGoalTimer); qrLastTrackedText = ''; return; }
   try {
     qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     const q = qrcode(0, 'M'); q.addData(txt); q.make();
     const n = q.getModuleCount(), m = Math.floor(s / (n + 8)), o = Math.floor((s - m * n) / 2);
     x.fillStyle = '#000';
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(o + k * m, o + r * m, m, m);
+    if (qrGoalTimer) clearTimeout(qrGoalTimer);
+    qrGoalTimer = setTimeout(() => { if (String(S.f.t || '').trim() === txt && txt !== qrLastTrackedText) { qrLastTrackedText = txt; goal('qr_generate'); } }, 800);
   } catch (err) { x.fillStyle = '#c00'; x.fillText('Слишком длинный текст', 10, 20); }
 }
 
@@ -171,7 +174,7 @@ if (doc) {
     const v = $('#code').value.trim().toUpperCase();
     if (CODES.includes(v)) { localStorage.setItem('dg_code', v); goal('code'); render(); alert('Код принят, водяной знак убран.'); } else alert('Неверный код.');
   });
-  on('#qd', () => { const a = document.createElement('a'); a.download = 'qr.png'; a.href = $('#qc').toDataURL('image/png'); a.click(); });
+  on('#qd', () => { if (!String(S.f.t || '').trim()) { alert('Сначала введите ссылку или текст.'); return; } goal('qr_download'); const a = document.createElement('a'); a.download = 'qr.png'; a.href = $('#qc').toDataURL('image/png'); a.click(); });
   const putSeal = (k, url) => { try { localStorage.setItem('dg_' + k, url); } catch (x) { alert('Не удалось сохранить: файл слишком большой.'); } render(); };
   fm.querySelectorAll('[data-seal]').forEach(inp => inp.onchange = () => {
     const f = inp.files[0]; if (!f) return; const im = new Image();
