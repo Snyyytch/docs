@@ -89,3 +89,4 @@ dialog h2{margin-top:0}
 .tabs button{padding:8px 18px}.tabs .on{background:var(--b1);border-color:var(--b1);color:var(--b1f)}
 .grid[data-view=prev]>.card{display:none}.grid[data-view=form]>section:last-child{display:none}}
 .bad{border-color:#e5484d!important}
+input[type=color]{height:42px;padding:4px}

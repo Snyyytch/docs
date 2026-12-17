@@ -86,20 +86,31 @@ ${f.ret ? `<p>${e(f.ret)}</p>` : ''}
 };
 
 /* --- QR --- */
-let qrGoalTimer = null, qrLastTrackedText = '';
+const mk = (txt, e) => { qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; const q = qrcode(0, e || 'M'); q.addData(txt); q.make(); return q; };
+const esc2 = s => String(s || '').replace(/([\\;,:"])/g, '\\$1');
+function qrText(f) {
+  const k = f.k || 'text';
+  if (k == 'wifi') return f.w_ssid ? 'WIFI:T:' + (f.w_enc || 'WPA') + ';S:' + esc2(f.w_ssid) + ';' + (f.w_enc == 'nopass' ? '' : 'P:' + esc2(f.w_pass) + ';') + ';' : '';
+  if (k == 'tel') return f.p_tel ? 'tel:' + f.p_tel.replace(/\s/g, '') : '';
+  if (k == 'mail') return f.m_to ? 'mailto:' + f.m_to + '?subject=' + encodeURIComponent(f.m_sub || '') + '&body=' + encodeURIComponent(f.m_body || '') : '';
+  if (k == 'tg') return f.g_user ? 'https://t.me/' + f.g_user.replace(/^@/, '').trim() : '';
+  if (k == 'vcard') return (f.v_name || f.v_tel || f.v_mail) ? 'BEGIN:VCARD\nVERSION:3.0\nFN:' + (f.v_name || '') + '\nORG:' + (f.v_org || '') + '\nTEL:' + (f.v_tel || '') + '\nEMAIL:' + (f.v_mail || '') + '\nURL:' + (f.v_url || '') + '\nEND:VCARD' : '';
+  if (k == 'geo') return (f.geo_lat && f.geo_lon) ? 'geo:' + f.geo_lat + ',' + f.geo_lon : '';
+  return f.t || '';
+}
+const lum = h => { const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4)); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
 function qr() {
-  const c = $('#qc'), txt = S.f.t || '', s = +S.f.s || 300, x = c.getContext('2d');
-  c.width = c.height = s; x.fillStyle = '#fff'; x.fillRect(0, 0, s, s);
-  if (!txt.trim()) { if (qrGoalTimer) clearTimeout(qrGoalTimer); qrLastTrackedText = ''; return; }
+  const f = S.f, c = $('#qc'), s = +f.s || 300, x = c.getContext('2d'), txt = qrText(f), mg = +f.mg >= 0 ? +f.mg : 4, c1 = f.c1 || '#000000', c2 = f.c2 || '#ffffff';
+  document.querySelectorAll('[data-qk]').forEach(d => { d.hidden = d.dataset.qk != (f.k || 'text'); });
+  c.width = c.height = s; x.fillStyle = c2; x.fillRect(0, 0, s, s);
+  const w = $('#qwarn');
+  if (w) { const p = lum(c1), q2 = lum(c2), ratio = (Math.max(p, q2) + .05) / (Math.min(p, q2) + .05); w.textContent = ratio < 3 ? 'Низкий контраст: код может не считываться. Выберите тёмный цвет кода на светлом фоне.' : p > q2 ? 'Светлый код на тёмном фоне читается не всеми сканерами, надёжнее тёмный на светлом.' : ''; }
+  if (!txt) return;
   try {
-    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
-    const q = qrcode(0, 'M'); q.addData(txt); q.make();
-    const n = q.getModuleCount(), m = Math.floor(s / (n + 8)), o = Math.floor((s - m * n) / 2);
-    x.fillStyle = '#000';
+    const q = mk(txt, f.e), n = q.getModuleCount(), m = Math.max(1, Math.floor(s / (n + 2 * mg))), o = Math.floor((s - m * n) / 2);
+    x.fillStyle = c1;
     for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(o + k * m, o + r * m, m, m);
-    if (qrGoalTimer) clearTimeout(qrGoalTimer);
-    qrGoalTimer = setTimeout(() => { if (String(S.f.t || '').trim() === txt && txt !== qrLastTrackedText) { qrLastTrackedText = txt; goal('qr_generate'); } }, 800);
-  } catch (err) { x.fillStyle = '#c00'; x.fillText('Слишком длинный текст', 10, 20); }
+  } catch (err) { x.fillStyle = '#c00'; x.fillText('Слишком длинный текст, уменьшите размер данных или выберите уровень L', 10, 20); }
 }
 
 /* --- общие элементы --- */
@@ -174,7 +185,7 @@ if (doc) {
     const v = $('#code').value.trim().toUpperCase();
     if (CODES.includes(v)) { localStorage.setItem('dg_code', v); goal('code'); render(); alert('Код принят, водяной знак убран.'); } else alert('Неверный код.');
   });
-  on('#qd', () => { if (!String(S.f.t || '').trim()) { alert('Сначала введите ссылку или текст.'); return; } goal('qr_download'); const a = document.createElement('a'); a.download = 'qr.png'; a.href = $('#qc').toDataURL('image/png'); a.click(); });
+  on('#qd', () => { const a = document.createElement('a'); a.download = 'qr.png'; a.href = $('#qc').toDataURL('image/png'); a.click(); });
   const putSeal = (k, url) => { try { localStorage.setItem('dg_' + k, url); } catch (x) { alert('Не удалось сохранить: файл слишком большой.'); } render(); };
   fm.querySelectorAll('[data-seal]').forEach(inp => inp.onchange = () => {
     const f = inp.files[0]; if (!f) return; const im = new Image();
@@ -214,9 +225,8 @@ if (doc) {
   on('#demo', () => { const x = DEMO[doc]; if (!x || !confirm('Заменить введённые данные примером?')) return; S.f = Object.assign({}, x.f); S.items = x.items || S.items; save(); location.reload(); });
   /* --- счёт → акт --- */
   on('#toakt', () => { const f = S.f; localStorage.setItem('dg_akt', JSON.stringify({ f: { num: f.num, date: f.date, basis: 'Счёт № ' + (f.num || '') + ' от ' + dt(f.date), en: f.sn, ei: f.si, cn: f.cn, ci: f.ci }, items: S.items })); location.href = 'akt.html'; });
-  /* --- скачать Word (по коду) --- */
+  /* --- скачать Word (бесплатно) --- */
   on('#word', () => {
-    if (wm()) { alert('Скачивание в Word доступно после снятия водяного знака. Введите код в поле «У меня есть код» или нажмите «Убрать водяной знак».'); return; }
     goal('word');
     const h = '<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman";font-size:12pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px}</style></head><body>' + pv.innerHTML + '</body></html>';
     const a = document.createElement('a'); a.download = doc + '.doc'; a.href = URL.createObjectURL(new Blob(['\ufeff' + h], { type: 'application/msword' })); a.click();
@@ -232,5 +242,17 @@ if (doc) {
     on('#cmpdel', () => { const c = load(); if (cmp.value && confirm('Удалить «' + cmp.value + '»?')) { delete c[cmp.value]; localStorage.setItem('dg_cmp', JSON.stringify(c)); fill(); } });
     on('#nextdoc', () => { const n = fm.querySelector('[name=num]'), d = fm.querySelector('[name=date]'); if (n) { n.value = (parseInt(n.value) || 0) + 1; S.f.num = n.value; } if (d) { d.value = td; S.f.date = td; } save(); render(); });
   }
+  /* --- QR: тип по умолчанию на страницах-вариантах и скачивание SVG --- */
+  const dk = document.body.dataset.defk;
+  if (dk) { S.f.k = dk; const sel = fm.querySelector('[name=k]'); if (sel) sel.value = dk; }
+  on('#qs', () => {
+    const f = S.f, t = qrText(f); if (!t) return;
+    try {
+      const q = mk(t, f.e), n = q.getModuleCount(), g = +f.mg >= 0 ? +f.mg : 4, d = n + 2 * g; let p = '';
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + g) + ' ' + (r + g) + 'h1v1h-1z';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + d + ' ' + d + '" shape-rendering="crispEdges"><rect width="' + d + '" height="' + d + '" fill="' + (f.c2 || '#ffffff') + '"/><path d="' + p + '" fill="' + (f.c1 || '#000000') + '"/></svg>';
+      const a2 = document.createElement('a'); a2.download = 'qr.svg'; a2.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a2.click(); goal('qr_svg');
+    } catch (e2) { }
+  });
   render();
 }
