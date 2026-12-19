@@ -40,6 +40,26 @@ function rub(s) {
 
 /* --- шаблоны документов --- */
 const rows = it => `<table><tr><th>№</th><th>Наименование</th><th>Кол-во</th><th>Цена</th><th>Сумма</th></tr>${it.map((x, i) => `<tr><td>${i + 1}</td><td>${e(x.n)}</td><td class="r">${+x.q || 0}</td><td class="r">${fmt(+x.p || 0)}</td><td class="r">${fmt((+x.q || 0) * (+x.p || 0))}</td></tr>`).join('')}</table>`;
+function payText(f, t) {
+  const cl = s => String(s || '').replace(/\|/g, ' ').trim(), rs = (f.rs || '').replace(/\s/g, ''), ks = (f.ks || '').replace(/\s/g, ''), bik = (f.bik || '').replace(/\s/g, '');
+  if (!f.sn || !f.bank || !/^\d{9}$/.test(bik) || !/^\d{20}$/.test(rs) || !/^\d{20}$/.test(ks)) return '';
+  let s = 'ST00012|Name=' + cl(f.sn) + '|PersonalAcc=' + rs + '|BankName=' + cl(f.bank) + '|BIC=' + bik + '|CorrespAcc=' + ks;
+  if (f.si) s += '|PayeeINN=' + f.si.replace(/\s/g, '');
+  return s + '|Sum=' + Math.round(t * 100) + '|Purpose=' + cl('Оплата по счёту № ' + (f.num || '') + ' от ' + dt(f.date));
+}
+function qrUrl(txt, s) {
+  try {
+    const q = mk(txt, 'M'), n = q.getModuleCount(), g = 2, m = Math.max(1, Math.floor(s / (n + 2 * g))), c = document.createElement('canvas'), cx = c.getContext('2d'), o = Math.floor((s - m * n) / 2);
+    c.width = c.height = s; cx.fillStyle = '#fff'; cx.fillRect(0, 0, s, s); cx.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) cx.fillRect(o + k * m, o + r * m, m, m);
+    return c.toDataURL('image/png');
+  } catch (err) { return ''; }
+}
+function payBlock(f, t) {
+  if (f.qrpay != '1') return '';
+  const p = payText(f, t), u = p ? qrUrl(p, 240) : '';
+  return u ? '<div style="margin-top:8px"><img src="' + u + '" width="110" height="110" alt="QR-код для оплаты" style="display:block"><span style="font-size:11px">Оплата по QR-коду (ГОСТ Р 56042-2014)</span></div>' : '<p style="font-size:11px">Для QR-кода заполните название, банк, БИК и два счёта по 20 цифр.</p>';
+}
 const R = {
   schet: (f, it) => {
     const t = tot(it), v = +f.vat || 0, vs = t * v / (100 + v);
@@ -50,6 +70,7 @@ const R = {
 ${rows(it)}
 <p class="r"><b>Итого: ${fmt(t)} ₽</b><br>${v ? `В том числе НДС ${v}%: ${fmt(vs)} ₽` : 'Без НДС'}<br><b>Всего к оплате: ${fmt(t)} ₽</b></p>
 <p>Всего наименований ${it.length}, на сумму ${fmt(t)} руб.<br><b>${rub(t)}</b></p>
+${payBlock(f, t)}
 <div class="seals">${img('sig')}${img('stamp')}</div><div class="sig"><div>Руководитель / ИП (подпись)</div><div>${e(f.sn)}</div></div>`;
   },
   akt: (f, it) => {
@@ -254,5 +275,12 @@ if (doc) {
       const a2 = document.createElement('a'); a2.download = 'qr.svg'; a2.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a2.click(); goal('qr_svg');
     } catch (e2) { }
   });
+  /* --- значения по умолчанию для страниц под узкие запросы --- */
+  try {
+    const setf = (k, v) => { S.f[k] = v; const el = fm.querySelector('[name=' + k + ']'); if (el) el.value = v; };
+    const df = document.body.dataset.def, ff = document.body.dataset.force;
+    if (df) { const o = JSON.parse(df); Object.keys(o).forEach(k => { if (!S.f[k]) setf(k, o[k]); }); }
+    if (ff) { const o = JSON.parse(ff); Object.keys(o).forEach(k => setf(k, o[k])); }
+  } catch (e3) { }
   render();
 }
